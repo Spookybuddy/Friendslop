@@ -6,6 +6,8 @@ using UnityEngine.UI;
 
 public class Manager : MonoBehaviour
 {
+    [Tooltip("Is in a game?")]
+    public bool roundStarted = false;
     [Tooltip("Is a dungeon being generated?")]
     public bool generating = false;
     [Tooltip("Dungeon generation script object.")]
@@ -14,6 +16,11 @@ public class Manager : MonoBehaviour
     public Material fogMaterial;
     [Tooltip("Grass materials, with 0 being grass in the hub, and 1 being set from the dungeon.")]
     public Material[] grassMaterials = new Material[2];
+    [Tooltip("Time elapsed from the day.")]
+    public float gameTime = 0;
+    public TextMeshProUGUI timer;
+    public Transform daylight;
+
     [HideInInspector]
     public PlayerController player;
     [Tooltip("The server manager.")]
@@ -37,6 +44,8 @@ public class Manager : MonoBehaviour
     [Tooltip("Player's current color selected.")]
     public RawImage colorDisplay;
     private Color colorPicked;
+    [Tooltip("Player's map.")]
+    public MapMarker playerMap;
 
     private void Start()
     {
@@ -50,6 +59,14 @@ public class Manager : MonoBehaviour
     {
         if (player == null) return;
 
+        if (roundStarted) {
+            gameTime += Time.deltaTime;
+            float tim = gameTime * 1.25f;
+            timer.text = $"{string.Format("{0:00}", (Mathf.Floor(tim / 60) + 9) % 13 + Mathf.Floor(tim / 780))}:{string.Format("{0:00}", tim % 60)}\n({string.Format("{0:000.0}", gameTime)})";
+            float ang = 0.027777778f * tim * (Mathf.Pow((9 - tim * 0.016666667f) / 9, 2) + 0.95f);
+            daylight.eulerAngles = Vector3.right * Mathf.Clamp(ang * 10 - 45, -45, 200);
+        }
+
         //Once dungeon is generated, update clientside visuals & notify networker, which will start game once all players have generated
         if (generating) {
             if (generation.dungeonGenerated) {
@@ -57,6 +74,7 @@ public class Manager : MonoBehaviour
                 SetFog(generation.dungeon.atmospheres[generation.atmoID].fog);
                 player.SetSnowDepth(generation.snowRayLength);
                 player.Weather(generation.dungeon.atmospheres[generation.atmoID].weather);
+                player.DungeonGenerated();
             }
         }
 
@@ -67,6 +85,11 @@ public class Manager : MonoBehaviour
                 colorPicked = tex.GetPixelBilinear(picker.textureCoord.x, picker.textureCoord.y);
                 colorDisplay.color = colorPicked;
             }
+        }
+
+        //Map marker
+        if (playerMap.gameObject.activeSelf) {
+
         }
     }
 
@@ -124,7 +147,7 @@ public class Manager : MonoBehaviour
     [ContextMenu("Generate")]
     public void ContextGenerate()
     {
-        NextRound((int)Random.Range(-2147483648, 2147483647f));
+        Embark();
     }
 
     public void NextRound(int seed, float time = 0)
@@ -178,7 +201,9 @@ public class Manager : MonoBehaviour
     public void Embark()
     {
         if (player.interacting) player.FreePlayer();
-        //Make sure to match dungeons lmao
+
+        //Cannot generate when already generated
+        if (generating || generation.dungeonGenerated) return;
         generation.seed = (int)Random.Range(-2147483648, 2147483647f);
         manager.ShareSeedServer(generation.seed, 0);
         ToggleDungeonSelect(false);
@@ -198,8 +223,19 @@ public class Manager : MonoBehaviour
 
     public void DungeonDisplay(Dungeon dung, bool status)
     {
-        dungeonSelectObject.SetActive(dung != null && status);
         dungeonInfo.text = $"{dung.name}\n\n{dung.description}";
+        dungeonSelectObject.SetActive(dung != null && status);
+    }
+
+    public bool ToggleMap(bool close = false)
+    {
+        if (close) {
+            playerMap.gameObject.SetActive(false);
+            return true;
+        }
+        if (!generation.dungeonGenerated) return false;
+        playerMap.gameObject.SetActive(!playerMap.gameObject.activeSelf);
+        return true;
     }
 
     public void ToggleColorPicker(bool toggle)

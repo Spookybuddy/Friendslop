@@ -47,6 +47,7 @@ public class PlayerController : NetworkBehaviour
     public Renderer modelRenderer;
 
     [Header("Controls")]
+    public bool ready;
     public bool paused;
     public bool interacting;
     private bool interactLocked;
@@ -61,6 +62,7 @@ public class PlayerController : NetworkBehaviour
     private const float moveSpeed = 3.1f;
     private const float sprintSpeed = 1.8f;
     private const float sneakSpeed = 0.5f;
+    private const float mapSpeed = 0.335f;
     private const float playerColliderRadius = 0.4f;
     private const float slopeLimit = 0.5f; //60 degrees
     private bool hasJumped;
@@ -71,6 +73,9 @@ public class PlayerController : NetworkBehaviour
     private const float maxJumpBuffer = 0.2f;
     private bool isSprinting;
     private bool isSneaking;
+    private bool mapOpen;
+    private bool mapDrawing;
+    private Color mapColor;
     private float airtime;
     private bool moving;
     private Vector2 movementInput;
@@ -86,9 +91,11 @@ public class PlayerController : NetworkBehaviour
     [HideInInspector]
     public float snowDepth = 0;
 
+    public bool playerReady = false;
+
     [Header("Inventory")]
     public Transform holdPosition;
-    public byte playerStrength = 10;
+    public byte playerStrength = 4;
     //public Transform selectionShellObject;
     //public MeshFilter selectionShellMesh;
     public GameObject interactWith;
@@ -102,6 +109,11 @@ public class PlayerController : NetworkBehaviour
     //public Transform interactIcon;
     private bool holdingFurniture;
     private bool validFurniture;
+    public LineRenderer projectilePath;
+
+    public RawImage testMCol;
+
+    public NetworkObject testObject;
 
     #region Colored Debug Message
     public void ColorDebug(string msg, string hex)
@@ -121,8 +133,11 @@ public class PlayerController : NetworkBehaviour
     {
         base.OnStartClient();
 
-        ChangeColorServer(playerColor);
         if (base.IsOwner) {
+            if (manager == null) {
+                manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>();
+                networker = manager.PlayerSetup(this);
+            }
             mainCam = Camera.main;
             mainCam.transform.SetParent(face);
             mainCam.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -160,13 +175,20 @@ public class PlayerController : NetworkBehaviour
     public override void OnSpawnServer(NetworkConnection connection)
     {
         base.OnSpawnServer(connection);
+        if (base.IsOwner) ChangeColorServer(playerColor);
+        //ColorDebug($"SPAWN SERVER {base.OwnerId}", Color.green);
         StartCoroutine(WaitForJoin());
+    }
+
+    public override void OnDespawnServer(NetworkConnection connection)
+    {
+        base.OnDespawnServer(connection);
     }
 
     //Waits 1/10th second to grab all other player nametags after a player joins
     private IEnumerator WaitForJoin()
     {
-        yield return new WaitForSeconds(0.1f);
+        yield return new WaitForSeconds(0.5f);
         GameObject[] others = GameObject.FindGameObjectsWithTag("Player");
         otherNametags = new Transform[others.Length];
         for (byte p = 0; p < others.Length; p++) {
@@ -278,6 +300,14 @@ public class PlayerController : NetworkBehaviour
 
     public void Update()
     {
+        if (mapDrawing && IsOwner) {
+            Vector3 p = manager.playerMap.prevMousePos;
+            if (manager.playerMap.MapDoodle(mapColor)) {
+                p = new Vector3(p.x / Screen.width, p.y / Screen.height, p.z);
+                ServerMap(p, new Vector3(Input.mousePosition.x / Screen.width, Input.mousePosition.y / Screen.height, 0), mapColor);
+            }
+        }
+
         //Snow non owner
         if (!base.IsOwner) {
             if (snowDepth > 0) {
@@ -370,6 +400,7 @@ public class PlayerController : NetworkBehaviour
         if (moving || wasLaunched) {
             float moveMulti = moveSpeed * Time.deltaTime;
             moveMulti *= (isSprinting ? sprintSpeed : isSneaking ? sneakSpeed : 1);
+            moveMulti *= (mapOpen ? mapSpeed : 1);
             moveMulti *= (dropping ? 0.75f : 1);
 
             //Snow
@@ -425,7 +456,23 @@ public class PlayerController : NetworkBehaviour
         }
 
         //Throwing
-        if (dropping) throwTimer = Mathf.Clamp(throwTimer + Time.deltaTime * buildupRate, 0, buildupRate * 2);
+        if (dropping && !holdingFurniture) {
+            throwTimer = Mathf.Clamp(throwTimer + Time.deltaTime * buildupRate, 0, buildupRate * 2);
+            if (throwTimer > throwThreshold) {
+                Vector3 dir = playerStrength * throwTimer * head.forward;
+                Vector3[] points = new Vector3[1024];
+                points[0] = transform.position + transform.forward;
+                for (short t = 1; t < points.Length; t++) {
+                    points[t] = new Vector3(dir.x * t * 0.1f, dir.y * t * 0.1f - Mathf.Pow(t * 0.1f, 2), dir.z * t * 0.1f) + points[0];
+                    if (Physics.Linecast(points[t - 1], points[t], out RaycastHit hit)) {
+                        for (int z = t + 1; z < points.Length; z++) points[z] = hit.point;
+                        break;
+                    }
+                }
+                projectilePath.SetPositions(points);
+                projectilePath.enabled = true;
+            }
+        }
 
         //Crouch head move
         if (isSneaking) {
@@ -607,6 +654,33 @@ public class PlayerController : NetworkBehaviour
     {
         if (depth <= 0) snowDepth = 0;
         else snowDepth = depth + 0.1f + playerColliderRadius;
+    }
+
+    //Clear map previous position
+    private void DoneDoodling()
+    {
+        mapDrawing = false;
+        manager.playerMap.StopDoodle();
+    }
+
+    //Pass updated texture
+    [ServerRpc]
+    private void ServerMap(Vector3 prev, Vector3 end, Color col)
+    {
+        ClientMap(prev, end, col);
+    }
+
+    [ObserversRpc]
+    public void ClientMap(Vector3 prev, Vector2 end, Color col)
+    {
+        manager.playerMap.MapDoodle(prev, end, col);
+    }
+
+    //Player is ready
+    public void DungeonGenerated()
+    {
+        Debug.Log("player dungeon ready");
+        ready = true;
     }
 
     #region Settings
@@ -794,10 +868,27 @@ public class PlayerController : NetworkBehaviour
             FreePlayer();
             return;
         }
+        if (mapOpen) {
+            manager.ToggleMap(true);
+            mapOpen = false;
+        }
         paused = !paused;
         pausedScreen.SetActive(paused);
         //paused = state;
         Cursor.lockState = (CursorLockMode)(paused ? 0 : 1);
+    }
+
+    //Map toggle
+    public void MapToggle(InputAction.CallbackContext ctx)
+    {
+        if (paused || interacting || interactLocked) return;
+        if (ctx.started) {
+            if (manager.ToggleMap()) {
+                mapOpen = !mapOpen;
+                if (mapOpen) Cursor.lockState = CursorLockMode.Confined;
+                else Cursor.lockState = CursorLockMode.Locked;
+            }
+        }
     }
 
     //Look rotate body and head
@@ -832,6 +923,16 @@ public class PlayerController : NetworkBehaviour
     //Jump input
     public void Jump(InputAction.CallbackContext ctx)
     {
+        if (paused) return;
+
+        if (mapOpen) {
+            if (ctx.started) {
+                manager.playerMap.MapMark();
+                hasJumped = true;
+            }
+            return;
+        }
+
         if (interacting) {
             if (ctx.started) {
                 interact.JumpInput();
@@ -890,6 +991,16 @@ public class PlayerController : NetworkBehaviour
     public void Grab(InputAction.CallbackContext ctx)
     {
         if (paused) return;
+
+        //Map interaction
+        if (mapOpen) {
+            mapColor = playerColor;
+            //testMCol.color = mapColor;
+            if (ctx.started) mapDrawing = true;
+            if (ctx.canceled) DoneDoodling();
+            return;
+        }
+
         if (ctx.started) {
             if (interactWith != null) {
                 //Check if player can actually hold an item
@@ -920,6 +1031,15 @@ public class PlayerController : NetworkBehaviour
     public void Drop(InputAction.CallbackContext ctx)
     {
         if (paused) return;
+
+        //Map erase
+        if (mapOpen) {
+            mapColor = Color.clear;
+            if (ctx.started) mapDrawing = true;
+            if (ctx.canceled) DoneDoodling();
+            return;
+        }
+
         //If holding item, start building throw charge to be applied on release of button
         if (ctx.started && inventory[heldItemIndex] != null) dropping = true;
         if (ctx.canceled && dropping && inventory[heldItemIndex] != null) {
@@ -928,8 +1048,11 @@ public class PlayerController : NetworkBehaviour
                 return;
             }
             inventory[heldItemIndex].SnowData(snowDepth - playerColliderRadius);
-            if (throwTimer > throwThreshold) inventory[heldItemIndex].Throw(transform.forward, playerStrength * throwTimer * head.forward);
-            else inventory[heldItemIndex].Drop(transform.forward);
+            if (throwTimer > throwThreshold) {
+                inventory[heldItemIndex].Throw(transform.position + transform.forward, playerStrength * throwTimer * head.forward);
+                projectilePath.enabled = false;
+            }
+            else inventory[heldItemIndex].Drop(transform.position + transform.forward);
             inventory[heldItemIndex] = null;
             holdingFurniture = false;
             CancelDrop();
@@ -956,6 +1079,18 @@ public class PlayerController : NetworkBehaviour
                 return;
             }
         }
+    }
+
+    public void Spawner(InputAction.CallbackContext ctx)
+    {
+        if (ctx.started) SpawnServer();
+    }
+
+    [ServerRpc]
+    public void SpawnServer()
+    {
+        NetworkObject obj = Instantiate(testObject, transform.position, transform.rotation);
+        Spawn(obj);
     }
     #endregion
 }

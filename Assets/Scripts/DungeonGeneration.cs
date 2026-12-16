@@ -113,6 +113,7 @@ public class DungeonGeneration : MonoBehaviour
     private readonly RaycastHit[] castResults = new RaycastHit[nomialSize];
     [Header("Map")]
     public Camera mapCam;
+    public MapMarker map;
 
     //Reset vars and generate
     [ContextMenu("Generate")]
@@ -392,6 +393,7 @@ public class DungeonGeneration : MonoBehaviour
         mapCam.Render();
         yield return new WaitForEndOfFrame();
         mapCam.enabled = false;
+        map.UpdateMap();
 
         //Create the forest
         #region Forest

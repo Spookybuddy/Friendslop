@@ -1,3 +1,4 @@
+using FishNet.Object;
 using UnityEngine;
 
 public class Furniture : Prop
@@ -16,10 +17,11 @@ public class Furniture : Prop
         point = transform.position - Vector3.up * furniture.offset;
         Outline(itemStorage);
         Outline(true);
-        navModifier.SetActive(false);
         transform.localPosition = furniture.holdOffset;
         transform.localEulerAngles = furniture.holdRotation;
         transform.localScale = furniture.holdScale;
+        PickupServer(player.position);
+        //navModifier.SetActive(false);
         return true;
     }
 
@@ -28,7 +30,8 @@ public class Furniture : Prop
         Outline(false);
         Outline(transform);
         navModifier.SetActive(true);
-        base.Drop(point);
+        PlaceServer(point);
+        //base.Drop(point);
     }
 
     public override void Throw(Vector3 pos, Vector3 direction)
@@ -53,5 +56,20 @@ public class Furniture : Prop
     {
         visible = on;
         placementOutline.SetActive(on);
+    }
+
+    [ObserversRpc]
+    public override void PickupClient(Vector3 pos)
+    {
+        navModifier.SetActive(false);
+        if (transform.parent.Equals(null) || transform.parent.name.Equals("Hold")) return;
+        transform.position = pos;
+    }
+
+    [ObserversRpc]
+    public override void PlaceClient(Vector3 pos)
+    {
+        navModifier.SetActive(true);
+        base.Drop(pos);
     }
 }
