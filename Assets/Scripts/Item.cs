@@ -1,3 +1,4 @@
+using FishNet.Object;
 using UnityEngine;
 
 public class Item : Prop
@@ -12,7 +13,7 @@ public class Item : Prop
     public float groundOffset = 0.2f;
     private bool isFalling;
     private float airtime;
-    private const float GRAV = 9;
+    private const float GRAV = 10;
     private float snowDepth = 0;
     private const float SnowCarve = 50;
     public bool isThrown = false;
@@ -20,13 +21,16 @@ public class Item : Prop
     // Start is called before the first frame update
     public override void Start()
     {
-        base.Start();
+        itemStorage = GameObject.FindGameObjectWithTag("Finish").transform;
+        worldScale = transform.localScale;
         PhysicsStart();
     }
 
     private void Update()
     {
         if (isHeld) return;
+
+        if (transform.position.y < -500) Despawn();
 
         //Gravity curve
         if (isFalling) {
@@ -109,37 +113,68 @@ public class Item : Prop
     //Player grabs item
     public override bool Grab(Transform player)
     {
-        isThrown = false;
         bool ret = base.Grab(player);
         if (!ret) return false;
-        transform.localPosition = item.holdOffset;
-        transform.localEulerAngles = item.holdRotation;
-        transform.localScale = item.holdScale;
-        if (rig != null) rig.isKinematic = true;
+
+        isThrown = false;
+        transform.position = player.transform.position;
+        PickupServer(player.position);
         return true;
     }
 
     //Player drops item
     public override void Drop(Vector3 pos)
     {
+        PlaceServer(pos);
+    }
+
+    //Player throws item with rig
+    public override void Throw(Vector3 pos, Vector3 dir)
+    {
+        ThrowServer(pos, dir);
+    }
+
+    [ObserversRpc]
+    public override void PickupClient(Vector3 pos)
+    {
+        transform.position = pos;
+        float dis = Mathf.Infinity;
+        Transform p = null;
+        GameObject[] holders = GameObject.FindGameObjectsWithTag("Holder");
+        foreach (GameObject g in holders) {
+            if (Vector3.Distance(pos, g.transform.position) < dis) {
+                dis = Vector3.Distance(pos, g.transform.position);
+                p = g.transform;
+            }
+        }
+        transform.SetParent(p);
+        transform.localPosition = item.holdOffset;
+        transform.localEulerAngles = item.holdRotation;
+        transform.localScale = item.holdScale;
+        if (rig != null) rig.isKinematic = true;
+    }
+
+    [ObserversRpc]
+    public override void PlaceClient(Vector3 pos)
+    {
         isThrown = false;
-        base.Drop(transform.position + pos);
+        base.Drop(pos);
         if (rig != null) rig.isKinematic = false;
         PhysicsStart();
     }
 
-    //Player throws item with rig
-    public override void Throw(Vector3 pos, Vector3 direction)
+    [ObserversRpc]
+    public override void ThrowClient(Vector3 pos, Vector3 dir)
     {
         //Rigless behavior just gets dropped
         if (rig == null) {
-            Drop(pos);
+            base.Drop( pos);
             return;
         }
         isThrown = true;
-        base.Throw(pos, direction);
+        base.Throw(pos, dir);
         rig.isKinematic = false;
-        ApplyForce(direction);
+        ApplyForce(dir);
         Gravity(true);
     }
 }

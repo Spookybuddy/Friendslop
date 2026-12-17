@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 3380815028981331820}
   - component: {fileID: 1678293309057778449}
   - component: {fileID: 1538656479832240826}
+  - component: {fileID: 3224067625719864568}
   m_Layer: 7
   m_Name: Mirror
   m_TagString: Untagged
@@ -277,6 +278,21 @@ MonoBehaviour:
     Rotation: {x: 0, y: 0, z: 0, w: 0}
     Scale: {x: 0, y: 0, z: 0}
     IsValid: 0
+--- !u!114 &3224067625719864568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 250451746238222074}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c71fd7f855ec523429999fc4e14a1928, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _overrideType: 3
+  _updateHostVisibility: 1
+  _observerConditions: []
 --- !u!1 &388298779548351562
 GameObject:
   m_ObjectHideFlags: 0
@@ -873,8 +889,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _overrideType: 3
   _updateHostVisibility: 1
-  _observerConditions:
-  - {fileID: 11400000, guid: 2033f54fd2794464bae08fa5a55c8996, type: 2}
+  _observerConditions: []
 --- !u!1 &3422928789704023669
 GameObject:
   m_ObjectHideFlags: 0

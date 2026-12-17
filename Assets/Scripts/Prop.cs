@@ -37,13 +37,13 @@ public class Prop : NetworkBehaviour
     }
 
     //Player throws prop
-    public virtual void Throw(Vector3 pos, Vector3 direction)
+    public virtual void Throw(Vector3 pos, Vector3 dir)
     {
         ServerHeld(false);
         //isHeld = false;
         transform.SetParent(itemStorage, true);
         transform.localScale = worldScale;
-        transform.position += pos;
+        transform.position = pos;
     }
 
     public virtual void SnowData(float depth)
@@ -61,5 +61,41 @@ public class Prop : NetworkBehaviour
     public void ClientHeld(bool val)
     {
         isHeld = val;
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    public void PickupServer(Vector3 pos)
+    {
+        PickupClient(pos);
+    }
+
+    [ObserversRpc]
+    public virtual void PickupClient(Vector3 pos)
+    {
+        
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    public void PlaceServer(Vector3 pos)
+    {
+        PlaceClient(pos);
+    }
+
+    [ObserversRpc(BufferLast = true)]
+    public virtual void PlaceClient(Vector3 pos)
+    {
+
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    public void ThrowServer(Vector3 pos, Vector3 dir)
+    {
+        ThrowClient(pos, dir);
+    }
+
+    [ObserversRpc(BufferLast = true)]
+    public virtual void ThrowClient(Vector3 pos, Vector3 dir)
+    {
+
     }
 }

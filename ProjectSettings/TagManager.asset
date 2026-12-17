@@ -9,6 +9,7 @@ TagManager:
   - Bounds
   - MapIcon
   - Snowy
+  - Holder
   layers:
   - Default
   - TransparentFX
