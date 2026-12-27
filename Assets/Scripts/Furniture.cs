@@ -62,8 +62,20 @@ public class Furniture : Prop
     public override void PickupClient(Vector3 pos)
     {
         navModifier.SetActive(false);
-        if (transform.parent.Equals(null) || transform.parent.name.Equals("Hold")) return;
         transform.position = pos;
+        float dis = Mathf.Infinity;
+        Transform p = null;
+        GameObject[] holders = GameObject.FindGameObjectsWithTag("Holder");
+        foreach (GameObject g in holders) {
+            if (Vector3.Distance(pos, g.transform.position) < dis) {
+                dis = Vector3.Distance(pos, g.transform.position);
+                p = g.transform;
+            }
+        }
+        transform.SetParent(p);
+        transform.localPosition = furniture.holdOffset;
+        transform.localEulerAngles = furniture.holdRotation;
+        transform.localScale = furniture.holdScale;
     }
 
     [ObserversRpc]

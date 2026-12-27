@@ -133,7 +133,7 @@ Material:
     - _GlossyReflections: 0
     - _GrassChannel: 1
     - _GrassFalloff: 0.5
-    - _GrassLODFade: 16
+    - _GrassLODFade: 8
     - _GrassThreshold: 0.5
     - _Metallic: 0
     - _MinimumRender: 5

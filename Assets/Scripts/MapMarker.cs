@@ -101,6 +101,12 @@ public class MapMarker : MonoBehaviour
         markerUI.position = point;
     }
 
+    //Place another player's map marker
+    public void MapMark(Vector3 p, Color c)
+    {
+
+    }
+
     //Clear previous position
     public void StopDoodle()
     {
