@@ -18,7 +18,6 @@ public class PlayerController : NetworkBehaviour
     public Camera mainCam;
     public Transform playerModel;
     public TextMeshProUGUI nametag;
-    public List<Transform> otherNametags = new List<Transform>();
     private const float HeadHeight = 0.625f;
     public ParticleSystem[] weathersList;
     public Material weathersMaterial;
@@ -110,8 +109,6 @@ public class PlayerController : NetworkBehaviour
     private bool validFurniture;
     public LineRenderer projectilePath;
 
-    public RawImage testMCol;
-
     public NetworkObject testObject;
 
     #region Colored Debug Message
@@ -131,6 +128,9 @@ public class PlayerController : NetworkBehaviour
     public override void OnStartClient()
     {
         base.OnStartClient();
+
+        //Name
+        StartCoroutine(NameInitialization());
 
         if (base.IsOwner) {
             if (manager == null) manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>();
@@ -155,6 +155,7 @@ public class PlayerController : NetworkBehaviour
         manager.HideMainUI(true);
         if (base.IsOwner) UnloadDungeon();
         base.OnStopClient();
+        if (Networker.Instance != null) Networker.Instance.NameChange -= NameChange;
     }
 
     //Server closed, split camera before
@@ -264,20 +265,19 @@ public class PlayerController : NetworkBehaviour
     {
         if (manager == null) manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>().PlayerSetup(this);
 
-        //Tell all other players to send in their colors & nametags
+        //Tell all other players to send in their colors (MOVE COLOR INTO PLAYERDATA AND SYNC THAT WAY)
         GameObject[] others = GameObject.FindGameObjectsWithTag("Player");
-        otherNametags.Clear();
         for (byte p = 0; p < others.Length; p++) {
             if (others[p].TryGetComponent<PlayerController>(out PlayerController player)) {
                 if (player.Equals(this)) continue;
                 if (player.playerColor != Color.clear) player.ChangeColorServer(player.playerColor);
-                otherNametags.Add(player.nametag.transform.parent);
             }
         }
     }
 
     public void Update()
     {
+        //Pass whenever the player draws and where they drew (Might swap to passing the whole texture for late joining syncing)
         if (mapDrawing && IsOwner) {
             Vector3 p = manager.playerMap.prevMousePos;
             if (manager.playerMap.MapDoodle(mapColor)) {
@@ -296,12 +296,6 @@ public class PlayerController : NetworkBehaviour
                 }
             }
             return;
-        }
-
-        //Other player nametags face camera
-        Vector3 flatPos = new Vector3(transform.position.x, 0, transform.position.z);
-        for (byte n = 0; n < otherNametags.Count; n++) {
-            if (otherNametags[n] != null) otherNametags[n].LookAt(flatPos + Vector3.Scale(otherNametags[n].position, Vector3.up), Vector3.up);
         }
 
         //Separate interpretation when interacting
@@ -633,13 +627,7 @@ public class PlayerController : NetworkBehaviour
         else snowDepth = depth + 0.1f + playerColliderRadius;
     }
 
-    //Clear map previous position
-    private void DoneDoodling()
-    {
-        mapDrawing = false;
-        manager.playerMap.StopDoodle();
-    }
-
+    #region NameTag
     //Delay until initialized
     private IEnumerator NetworkerInitialization()
     {
@@ -647,10 +635,33 @@ public class PlayerController : NetworkBehaviour
         ServerName();
     }
 
+    //Player name listener
+    private IEnumerator NameInitialization()
+    {
+        yield return new WaitUntil(() => Networker.Instance != null && Networker.Instance.IsClientInitialized);
+        Networker.Instance.NameChange += NameChange;
+    }
+
     //Put name into player data
     private void ServerName()
     {
         Networker.Instance.ChangePlayerName(PlayerPrefs.GetString("Username"));
+    }
+
+    //Get the client id of name change
+    private void NameChange(int id)
+    {
+        //if (Owner.ClientId == id) nametag.text = Networker.Instance.FindPlayer(id).Name;
+        nametag.text = Networker.Instance.FindPlayer(Owner.ClientId).Name;
+    }
+    #endregion
+
+    #region Map
+    //Clear map previous position
+    private void DoneDoodling()
+    {
+        mapDrawing = false;
+        manager.playerMap.StopDoodle();
     }
 
     //Pass updated texture
@@ -665,11 +676,11 @@ public class PlayerController : NetworkBehaviour
     {
         manager.playerMap.MapDoodle(prev, end, col);
     }
+    #endregion
 
-    //Player is ready
+    //Player is ready - update PlayerData
     public void DungeonGenerated()
     {
-        Debug.Log("player dungeon ready");
         Networker.Instance.ChangePlayerReady(true);
     }
 
@@ -986,7 +997,6 @@ public class PlayerController : NetworkBehaviour
         //Map interaction
         if (mapOpen) {
             mapColor = playerColor;
-            //testMCol.color = mapColor;
             if (ctx.started) mapDrawing = true;
             if (ctx.canceled) DoneDoodling();
             return;

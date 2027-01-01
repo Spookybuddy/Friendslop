@@ -8,12 +8,12 @@ using FishNet.Transporting;
 using System;
 
 [System.Serializable]
-public struct PlayerData
+public struct PlayerData : IEquatable<PlayerData>
 {
-    public int Id; //ID number
-    public string Name; //Username
-    public bool Ready; //Dungeon generation status: Start timer when all are ready
-    public bool Alive; //Health status: Stop round when all are dead
+    public int Id { get; set; } //ID number
+    public string Name { get; set; } //Username
+    public bool Ready { get; set; } //Dungeon generation status: Start timer when all are ready
+    public bool Alive { get; set; } //Health status: Stop round when all are dead
 
     public PlayerData(int id, string n = "Player #X")
     {
@@ -26,21 +26,6 @@ public struct PlayerData
     public bool Equals(PlayerData other)
     {
         return Id == other.Id && Name == other.Name && Ready == other.Ready && Alive == other.Alive;
-    }
-
-    public void ChangeName(string n)
-    {
-        Name = n;
-    }
-
-    public void ReadyUp(bool r)
-    {
-        Ready = r;
-    }
-
-    public void Living(bool l)
-    {
-        Alive = l;
     }
 }
 
@@ -61,7 +46,10 @@ public class Networker : NetworkBehaviour
     public readonly Dictionary<int, PlayerData> _localCache = new Dictionary<int, PlayerData>();
 
     //Events for manager to subscribe to
+    public event Action<int> NameChange;
+    public event Action NameUpdate;
     public event Action<bool> AllReady;
+    public event Action<bool> AllDead;
 
     private void Awake()
     {
@@ -117,12 +105,19 @@ public class Networker : NetworkBehaviour
 
                 //Compare to cached list to find changes
                 if (_localCache.TryGetValue(changed.Id, out PlayerData prev)) {
-                    //Check for what has changed
-                    if (prev.Name != changed.Name) ColorDebug($"Player Name: {changed.Name}", "3355DD");
+                    if (prev.Name != changed.Name) {
+                        ColorDebug($"Player Name: {changed.Name}", "3355DD");
+                        NameChange?.Invoke(changed.Id);
+                    }
 
                     if (prev.Ready != changed.Ready) {
-                        ColorDebug($"Player Ready: {changed.Ready}", "3355DD");
+                        ColorDebug($"Player Ready: {changed.Ready}", "33DD55");
                         AllReady?.Invoke(ReadyCheck());
+                    }
+
+                    if (prev.Alive != changed.Alive) {
+                        ColorDebug($"Player Alive: {changed.Alive}", "DD5555");
+                        AllDead?.Invoke(AliveCheck());
                     }
                 }
 
@@ -174,7 +169,7 @@ public class Networker : NetworkBehaviour
         int i = FindPlayer(sender);
         if (i < 0) return;
         PlayerData data = ConnectedPlayers[i];
-        data.ChangeName(newName);
+        data.Name = newName;
         ConnectedPlayers[i] = data;
     }
 
@@ -185,7 +180,7 @@ public class Networker : NetworkBehaviour
         int i = FindPlayer(sender);
         if (i < 0) return;
         PlayerData data = ConnectedPlayers[i];
-        data.ReadyUp(ready);
+        data.Ready = ready;
         ConnectedPlayers[i] = data;
         if (IsServerInitialized && ReadyCheck()) ColorDebug($"ALL PLAYERS ARE READY!!!!!!!!!!!!!!!!!!!!!", Color.blue);
     }
@@ -223,6 +218,13 @@ public class Networker : NetworkBehaviour
         return ConnectedPlayers.FindIndex(x => x.Id == sender.ClientId);
     }
 
+    //Get player data based on client id
+    public PlayerData FindPlayer(int clientId)
+    {
+        if (clientId < 0) return default;
+        return ConnectedPlayers[ConnectedPlayers.FindIndex(x => x.Id == clientId)];
+    }
+
     //Check all players if they are ready
     private bool ReadyCheck()
     {
@@ -235,5 +237,15 @@ public class Networker : NetworkBehaviour
         //if (syncTimer.Remaining <= 0) syncTimer.StartTimer(roundDuration);
 
         return true;
+    }
+
+    //Return true if at least one player is alive
+    private bool AliveCheck()
+    {
+        if (ConnectedPlayers.Count == 0) return false;
+        for (int i = 0; i < ConnectedPlayers.Count; i++) {
+            if (ConnectedPlayers[i].Alive) return true;
+        }
+        return false;
     }
 }
