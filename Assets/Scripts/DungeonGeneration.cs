@@ -802,6 +802,43 @@ public class DungeonGeneration : MonoBehaviour
         //Seams version
         //Mesh data
         Mesh mesh = new Mesh();
+
+
+        //Flat version
+        Vector3[] vertices = new Vector3[quality * 2 + 2];
+        Vector2[] uvs = new Vector2[vertices.Length];
+        int[] tris = new int[quality * 6];
+        float distanceSum = 0, distance = 0;
+
+        //Record points
+        for (int i = 0; i <= quality; i++) {
+            Debug.DrawRay(pathwayCoordinates[i], pathwayDirection[i], Color.blue, 2);
+            pathwayDirection[i] = Vector3.Cross(pathwayDirection[i], Vector3.up) * (dungeon.pathWidth / 2);
+            vertices[i * 2] = pathwayCoordinates[i] + pathwayDirection[i];
+            vertices[i * 2 + 1] = pathwayCoordinates[i] - pathwayDirection[i];
+            if (i < quality) distanceSum += Vector3.Distance(pathwayCoordinates[i], pathwayCoordinates[i + 1]);
+        }
+
+        //Uvs
+        for (int i = 0; i <= quality; i++) {
+            uvs[i * 2] = new Vector2(0, distance / distanceSum);
+            uvs[i * 2 + 1] = new Vector2(1, distance / distanceSum);
+            if (i < quality) distance += Vector3.Distance(pathwayCoordinates[i], pathwayCoordinates[i + 1]);
+        }
+
+        //Triangles
+        for (int i = 0; i < quality; i++) {
+            int index = i * 2;
+            tris[6 * i] = index + 2;
+            tris[6 * i + 1] = index + 1;
+            tris[6 * i + 2] = index;
+            tris[6 * i + 3] = index + 1;
+            tris[6 * i + 4] = index + 2;
+            tris[6 * i + 5] = index + 3;
+        }
+
+        /*
+        //Tunnel version
         Vector3[] vertices = new Vector3[quality * 5 + 5];
         Vector2[] uvs = new Vector2[vertices.Length];
         int[] tris = new int[quality * 24];
@@ -841,6 +878,7 @@ public class DungeonGeneration : MonoBehaviour
                 tris[24 * i + j * 6 + 5] = index + 1;
             }
         }
+        */
 
         //Set mesh data
         mesh.vertices = vertices;

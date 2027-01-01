@@ -50,7 +50,6 @@ MonoBehaviour:
   _addedNetworkObject: {fileID: 4477084720844402220}
   _networkObjectCache: {fileID: 0}
   seed: 0
-  roundStarted: 0
   dungeons:
   - {fileID: 11400000, guid: adce7b453adb6274ab450c208078b593, type: 2}
   - {fileID: 11400000, guid: c5bb68f242c7c7d4ba8b2f61204fe46e, type: 2}
@@ -58,9 +57,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: adc08d1d5ec307a46985fdfaa3214b86, type: 2}
   - {fileID: 11400000, guid: 95e950d07dea5864293c7f2cf72954ce, type: 2}
   dungeonIndex: 0
-  gameTime: 0
-  timer: {fileID: 0}
-  daylight: {fileID: 0}
   manager: {fileID: 0}
 --- !u!114 &4477084720844402220
 MonoBehaviour:
@@ -87,7 +83,7 @@ MonoBehaviour:
   RuntimeChildNetworkBehaviours: []
   _isNetworked: 1
   _isSpawnable: 0
-  _isGlobal: 0
+  _isGlobal: 1
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 1
   _defaultDespawnType: 0

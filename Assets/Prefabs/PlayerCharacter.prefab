@@ -48589,12 +48589,13 @@ MonoBehaviour:
   playerColor: {r: 0, g: 0, b: 0, a: 0}
   lastColor: FFFFFF
   modelRenderer: {fileID: 1338446954324797248}
+  ready: 0
   paused: 0
   interacting: 0
   lastSurface: Default
   groundLayers:
     serializedVersion: 2
-    m_Bits: 1169
+    m_Bits: 1681
   gravityCurve:
     serializedVersion: 2
     m_Curve:
@@ -48987,7 +48988,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: -8584048240948193157
+  _initializedTimestamp: -8584030363077550259
   _localLevelOfDetailCalculationType: 0
   _useLevelOfDetail: 0
   _useRootLevelOfDetail: 1
