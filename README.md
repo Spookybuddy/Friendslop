@@ -15,4 +15,5 @@
 | Left Click | Grab |
 | Right Click | Place |
 | Tab | Map |
+| G | Spawn test item |
 | Ctrl + T | In game debug |
