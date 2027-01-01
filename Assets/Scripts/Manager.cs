@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Text.RegularExpressions;
 using FishNet.Managing;
 using FishNet.Transporting;
 using TMPro;
@@ -46,6 +48,48 @@ public class Manager : MonoBehaviour
     private Color colorPicked;
     [Tooltip("Player's map.")]
     public MapMarker playerMap;
+    [Tooltip("Name input field")]
+    public TextMeshProUGUI inputName;
+
+    [Header("In game debug log display")]
+    [Tooltip("On screen debug log.")]
+    public TextMeshProUGUI logger;
+    private static readonly Regex ColorTagRegex = new Regex(@"<color=(#[0-9a-fA-F]{6,8})>", RegexOptions.IgnoreCase);
+
+    #region Game Debugger
+    private void Awake()
+    {
+        Application.logMessageReceived += PrintToScreen;
+    }
+
+    //Show the debug logs on screen, up to 10 lines
+    private void PrintToScreen(string message, string stackTrace, LogType type)
+    {
+        Match match = ColorTagRegex.Match(message);
+        string hex = type switch {
+            LogType.Log => "FFFFFF",
+            LogType.Warning => "DDDD33",
+            LogType.Error => "DD3333",
+            _ => "FFFFFF"
+        };
+        //If already contains color info, use that
+        if (match.Success) logger.text += $"\n{message}";
+        else logger.text += $"\n<color=#{hex}>{message}</color>";
+        string[] split = logger.text.Split('\n', System.StringSplitOptions.RemoveEmptyEntries);
+        if (split.Length > 10) {
+            logger.text = "";
+            for (byte b = 0; b < split.Length - 2; b++) {
+                split[b] = split[b + 1];
+                logger.text += $"\n{split[b]}";
+            }
+        }
+    }
+
+    private void OnApplicationQuit()
+    {
+        Application.logMessageReceived -= PrintToScreen;
+    }
+    #endregion
 
     private void Start()
     {
@@ -57,6 +101,8 @@ public class Manager : MonoBehaviour
 
     private void Update()
     {
+        if (Input.GetKey(KeyCode.LeftControl) && Input.GetKeyDown(KeyCode.T)) logger.gameObject.SetActive(!logger.gameObject.activeSelf);
+
         if (player == null) return;
 
         if (roundStarted) {
@@ -121,19 +167,24 @@ public class Manager : MonoBehaviour
     {
         if (network == null) return;
         if (stop) {
-            StartClient(stop);
+            StartClient(true);
             network.ServerManager.StopConnection(true);
         } else {
             network.ServerManager.StartConnection();
-            StartClient(stop);
+            StartClient();
         }
     }
 
     public void StartClient(bool stop = false)
     {
         if (network == null) return;
-        if (stop) network.ClientManager.StopConnection();
-        else network.ClientManager.StartConnection();
+        if (stop) {
+            Networker.Instance.AllReady -= Started;
+            network.ClientManager.StopConnection();
+        } else {
+            network.ClientManager.StartConnection();
+            StartCoroutine(NetworkerInitialization());
+        }
         HideMainUI(stop);
     }
 
@@ -205,7 +256,7 @@ public class Manager : MonoBehaviour
         //Cannot generate when already generated
         if (generating || generation.dungeonGenerated) return;
         generation.seed = (int)Random.Range(-2147483648, 2147483647f);
-        manager.ShareSeedServer(generation.seed, 0);
+        manager.ShareSeedServer(generation.seed);
         ToggleDungeonSelect(false);
     }
 
@@ -249,9 +300,29 @@ public class Manager : MonoBehaviour
         player.ChangeColor(colorPicked);
     }
 
-    public Networker PlayerSetup(PlayerController p)
+    //Simple player enter their own name
+    public void InputName(string input)
+    {
+        input = input.Trim();
+        if (input != "") PlayerPrefs.SetString("Username", input);
+    }
+
+    public Manager PlayerSetup(PlayerController p)
     {
         player = p;
-        return manager;
+        return this;
+    }
+
+    //Delay until initialized
+    private IEnumerator NetworkerInitialization()
+    {
+        yield return new WaitUntil(() => Networker.Instance != null);
+        yield return new WaitUntil(() => Networker.Instance.IsClientInitialized);
+        Networker.Instance.AllReady += Started;
+    }
+
+    private void Started(bool go)
+    {
+        roundStarted = go;
     }
 }

@@ -23,7 +23,6 @@ public class PlayerController : NetworkBehaviour
     public ParticleSystem[] weathersList;
     public Material weathersMaterial;
     public Manager manager;
-    public Networker networker;
     private float weatherOffset = 0;
     public GameObject eventSystem;
 
@@ -134,10 +133,7 @@ public class PlayerController : NetworkBehaviour
         base.OnStartClient();
 
         if (base.IsOwner) {
-            if (manager == null) {
-                manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>();
-                networker = manager.PlayerSetup(this);
-            }
+            if (manager == null) manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>();
             mainCam = Camera.main;
             mainCam.transform.SetParent(face);
             mainCam.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -234,7 +230,7 @@ public class PlayerController : NetworkBehaviour
         }
 
         //Nametags
-        ServerName();
+        StartCoroutine(NetworkerInitialization());
     }
 
     //Split cam before destruction
@@ -266,10 +262,7 @@ public class PlayerController : NetworkBehaviour
     //Find the managers & sync colors
     private void Awake()
     {
-        if (manager == null) {
-            manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>();
-            networker = manager.PlayerSetup(this);
-        }
+        if (manager == null) manager = GameObject.FindGameObjectWithTag("GameController").GetComponent<Manager>().PlayerSetup(this);
 
         //Tell all other players to send in their colors & nametags
         GameObject[] others = GameObject.FindGameObjectsWithTag("Player");
@@ -278,7 +271,6 @@ public class PlayerController : NetworkBehaviour
             if (others[p].TryGetComponent<PlayerController>(out PlayerController player)) {
                 if (player.Equals(this)) continue;
                 if (player.playerColor != Color.clear) player.ChangeColorServer(player.playerColor);
-                player.ServerName();
                 otherNametags.Add(player.nametag.transform.parent);
             }
         }
@@ -648,16 +640,17 @@ public class PlayerController : NetworkBehaviour
         manager.playerMap.StopDoodle();
     }
 
-    [ServerRpc]
-    private void ServerName()
+    //Delay until initialized
+    private IEnumerator NetworkerInitialization()
     {
-        ClientName(nametag.text);
+        yield return new WaitUntil(() => Networker.Instance != null && Networker.Instance.IsClientInitialized);
+        ServerName();
     }
 
-    [ObserversRpc]
-    public void ClientName(string name)
+    //Put name into player data
+    private void ServerName()
     {
-        nametag.text = name;
+        Networker.Instance.ChangePlayerName(PlayerPrefs.GetString("Username"));
     }
 
     //Pass updated texture
@@ -673,23 +666,11 @@ public class PlayerController : NetworkBehaviour
         manager.playerMap.MapDoodle(prev, end, col);
     }
 
-    [ServerRpc]
-    private void ServerMark(Vector3 point)
-    {
-        ClientMark(point);
-    }
-
-    [ObserversRpc]
-    public void ClientMark(Vector3 point)
-    {
-
-    }
-
     //Player is ready
     public void DungeonGenerated()
     {
         Debug.Log("player dungeon ready");
-        ready = true;
+        Networker.Instance.ChangePlayerReady(true);
     }
 
     #region Settings
@@ -936,7 +917,8 @@ public class PlayerController : NetworkBehaviour
 
         if (mapOpen) {
             if (ctx.started) {
-                manager.playerMap.MapMark();
+                mapColor = playerColor;
+                manager.playerMap.MapMark(mapColor);
                 hasJumped = true;
             }
             return;

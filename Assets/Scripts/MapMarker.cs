@@ -17,6 +17,8 @@ public class MapMarker : MonoBehaviour
     public Texture2D doodles;
     [Tooltip("Map marker UI object.")]
     public Transform markerUI;
+    [Tooltip("Map marker UI colored element.")]
+    public Image markerColor;
     private readonly Vector3[] corners = new Vector3[4];
     private Rect area;
     [HideInInspector]
@@ -84,7 +86,7 @@ public class MapMarker : MonoBehaviour
     }
 
     //Move a marker on ui and in world
-    public void MapMark()
+    public void MapMark(Color c)
     {
         if (!area.Contains(Input.mousePosition)) return;
         Vector3 point = Input.mousePosition - corners[0];
@@ -93,18 +95,13 @@ public class MapMarker : MonoBehaviour
         mapMarker.SetActive(true);
         mapMarker.transform.position = mapCam.ViewportPointToRay(point).origin;
 
+        markerColor.color = c;
         markerUI.gameObject.SetActive(true);
         point = Input.mousePosition - corners[0];
         point.x += Screen.width / 2 - area.width / 2;
         point.y += Screen.height / 2 - area.height / 2;
         point.z = 1;
         markerUI.position = point;
-    }
-
-    //Place another player's map marker
-    public void MapMark(Vector3 p, Color c)
-    {
-
     }
 
     //Clear previous position

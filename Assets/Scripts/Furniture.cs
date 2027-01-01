@@ -43,7 +43,7 @@ public class Furniture : Prop
     {
         point = pos.point + furniture.offset * Vector3.up;
         placementOutline.transform.position = point;
-        return pos.normal.y >= furniture.minYNormal;
+        return (pos.normal.y >= furniture.minYNormal) && (!pos.transform.Equals(transform));
     }
 
     private void Outline(Transform parent)
