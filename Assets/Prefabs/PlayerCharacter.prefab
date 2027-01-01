@@ -48205,6 +48205,7 @@ GameObject:
   - component: {fileID: 5673069490399772492}
   - component: {fileID: 6540405960006110523}
   - component: {fileID: 8499424811683843128}
+  - component: {fileID: 7039343598389971326}
   m_Layer: 5
   m_Name: Name
   m_TagString: Untagged
@@ -48259,7 +48260,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '#3'
+  m_text: :3
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -48328,6 +48329,18 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7039343598389971326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5633075341930362532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 686caf1204d36544fb43f279a7cd2da1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &5681495580033840302
 GameObject:
   m_ObjectHideFlags: 0
@@ -48552,7 +48565,6 @@ MonoBehaviour:
   mainCam: {fileID: 0}
   playerModel: {fileID: 104019465031738899}
   nametag: {fileID: 8499424811683843128}
-  otherNametags: []
   weathersList:
   - {fileID: 2045113395645443643}
   - {fileID: 825926610920494727}
@@ -48560,7 +48572,6 @@ MonoBehaviour:
   - {fileID: 1253850381874488137}
   weathersMaterial: {fileID: 2100000, guid: 19b370d8635c98d49abb326b3b3d847d, type: 2}
   manager: {fileID: 0}
-  networker: {fileID: 0}
   eventSystem: {fileID: 6525412973144874640}
   pausedScreen: {fileID: 768881580807353303}
   resolutionDropdown: {fileID: 2472214543130801095}
@@ -48638,7 +48649,6 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1152
   projectilePath: {fileID: 2032298009829904318}
-  testMCol: {fileID: 0}
   testObject: {fileID: 2818702317755371994, guid: c1ea74bfeb2e6894686d3f28c95ccd36,
     type: 3}
 --- !u!114 &1107200553804042090
