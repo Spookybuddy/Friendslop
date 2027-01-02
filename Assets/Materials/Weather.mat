@@ -66,6 +66,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _RenderMask:
+        m_Texture: {fileID: 8400000, guid: 2b1c34f20f84bfd4582579886def6911, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _SampleTexture2D_d65356534c5d4ec081460b1b82d4aa60_Texture_1_Texture2D:
         m_Texture: {fileID: 2800000, guid: 4d53bfa1259ae804eac23d5380a15c26, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -116,6 +120,7 @@ Material:
     - _OcclusionStrength: 1
     - _Parallax: 1
     - _QueueOffset: 0
+    - _Range: 0.05
     - _ReceiveShadows: 1
     - _Size: 8
     - _Smoothness: 0.5
@@ -129,7 +134,7 @@ Material:
     - _WEATHER: 0
     - _Weather_ID: 2
     - _WorkflowMode: 1
-    - _XOffset: 175.19418
+    - _XOffset: 40.824135
     - _YOffset: 1.26
     - _ZWrite: 1
     m_Colors:
